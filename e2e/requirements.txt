@@ -648,9 +648,9 @@ robotframework==7.5.1 \
     # via
     #   -r requirements.in
     #   robotframework-robocop
-robotframework-robocop==9.5.0 \
-    --hash=sha256:01781a53cbc352e59906d99fb282a63b856eafec08dc38c8da354458cf534dc7 \
-    --hash=sha256:ad3ee13368a4b83b57256a845202288ee53e4696d139d1e69bc3a4fbab1c099a
+robotframework-robocop==9.5.1 \
+    --hash=sha256:0bb76853385ee82856a27c1d31d15908c88b6ad9e6a5a4a12dd88bb62b8a90e2 \
+    --hash=sha256:339e2ec04532bb3df6be8da9daa2f0be658392ee387f9389567c8149aa486ff4
     # via -r requirements.in
 shellingham==1.5.4 \
     --hash=sha256:7ecfff8f2fd72616f7481040475a65b2bf8af90a56c89140852d1120324e8686 \
