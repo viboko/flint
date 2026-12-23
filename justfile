@@ -476,6 +476,15 @@ deny:
     cargo deny check
     cargo deny --manifest-path playground/Cargo.toml check
 
+# What CI runs instead of `deny`: the same, except that an advisory only
+# fails it if the checkout at BASE doesn't have it too (see
+# docs/tooling.md)
+[doc("Check dependencies like `deny`, but fail only on advisories that aren't in the checkout at BASE")]
+deny-new base:
+    cargo deny check bans licenses sources
+    cargo deny --manifest-path playground/Cargo.toml check bans licenses sources
+    python3 .github/scripts/advisories.py compare "{{ base }}"
+
 # Minimum supported Rust version, from Cargo.toml's `rust-version`
 msrv_version := `sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml`
 
