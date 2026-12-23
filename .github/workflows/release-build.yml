@@ -30,8 +30,10 @@ jobs:
             os: ubuntu-24.04-arm
           - target: aarch64-apple-darwin
             os: macos-latest
+          # An Intel runner, like the target. It's also a pool of its own: the
+          # Apple silicon runners behind macos-latest are often all taken.
           - target: x86_64-apple-darwin
-            os: macos-latest
+            os: macos-26-intel
           - target: x86_64-pc-windows-msvc
             os: windows-latest
     runs-on: ${{ matrix.os }}

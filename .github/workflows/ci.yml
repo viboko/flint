@@ -166,7 +166,11 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-    runs-on: ${{ matrix.os }}
+    # macOS runs on Intel, because the Apple silicon runners behind
+    # macos-latest are often all taken, and GitHub cancels a job that waits
+    # too long. The matrix still says macos-latest, since that's the name of
+    # the required status check.
+    runs-on: ${{ matrix.os == 'macos-latest' && 'macos-26-intel' || matrix.os }}
     # The justfile's recipes run under bash, which Windows runners also
     # have (Git Bash).
     defaults:
