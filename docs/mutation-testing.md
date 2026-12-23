@@ -100,7 +100,7 @@ ones are excluded the same way.
 [`mutants.yml`](../.github/workflows/mutants.yml) runs `just mutants`
 on `main` every Monday, and on demand from the Actions tab. Its `issue`
 job keeps one **"Mutation testing: missed mutants"** issue in sync
-(via [`mutants-issue.sh`](../.github/scripts/mutants-issue.sh)): opened,
+(via [`tracking-issue.sh`](../.github/scripts/tracking-issue.sh)): opened,
 or reopened, with the list of missed mutants (from
 [`mutants-report.py`](../.github/scripts/mutants-report.py)) linked to
 their lines, while any are missed, and closed once none are. The same

@@ -1,0 +1,76 @@
+# SPDX-FileCopyrightText: The flint contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+name: Advisories
+
+# Daily (or on demand), checks `main`'s dependencies for security
+# advisories, which can be published at any time. Reports them in the
+# run's step summary and in a tracking issue, opened while any advisory
+# affects `main` and closed once none do. An advisory never fails the run
+# — only a broken one does. A PR that brings one in fails ci.yml. See
+# docs/tooling.md.
+on:
+  schedule:
+    - cron: "11 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  advisories:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The toolchain rust-toolchain.toml pins; rustup directly, not an
+      # action — see ci.yml.
+      - name: Install Rust
+        run: rustup toolchain install --no-self-update
+      - uses: ./.github/actions/setup-tools
+        with:
+          tools: cargo-deny
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Build report
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          mkdir advisories-result
+          python3 .github/scripts/advisories.py report \
+            --count advisories-result/count --run-url "$RUN_URL" > advisories-result/report.md
+          cat advisories-result/report.md >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: advisories-result
+          path: advisories-result
+          retention-days: 14
+
+  # A separate job, so the write token is never around while the
+  # dependencies' own manifests are read.
+  issue:
+    needs: advisories
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: advisories-result
+          path: advisories-result
+      - name: Update tracking issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          .github/scripts/tracking-issue.sh advisories-result/report.md "$(cat advisories-result/count)" \
+            "Security advisories affect a dependency" \
+            "No advisory affects a dependency on \`main\` any more, so closing this."

@@ -94,4 +94,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
-        run: .github/scripts/mutants-issue.sh mutants-result/report.md "$(cat mutants-result/missed)"
+        run: |
+          .github/scripts/tracking-issue.sh mutants-result/report.md "$(cat mutants-result/missed)" \
+            "Mutation testing: missed mutants" \
+            "Every mutant is caught as of the latest weekly run, so closing this."

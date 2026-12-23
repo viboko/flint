@@ -18,9 +18,11 @@ jobs:
   ci:
     runs-on: ubuntu-latest
     steps:
+      # Depth 2, for "Cargo deny" below.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
 
       # The toolchain rust-toolchain.toml pins, with the components it
       # lists. rustup directly, rather than an action: GitHub's runners
@@ -116,8 +118,14 @@ jobs:
       - name: Usage docs
         run: just usage-check
 
+      # Fails on an advisory only if it's new here, so that one published
+      # for a dependency `main` already has doesn't block every PR:
+      # advisories.yml reports those. HEAD^1 is `main` on a PR, whose
+      # checkout is its merge commit, and the commit before on a push.
       - name: Cargo deny
-        run: just deny
+        run: |
+          git worktree add --detach "$RUNNER_TEMP/base" HEAD^1
+          just deny-new "$RUNNER_TEMP/base"
 
       - name: Unused dependencies
         run: just machete

@@ -2,21 +2,27 @@
 # SPDX-FileCopyrightText: The flint contributors
 # SPDX-License-Identifier: MIT OR Apache-2.0
 
-# Usage: mutants-issue.sh <report-file> <missed-count>
+# Usage: tracking-issue.sh <report-file> <count> <title> <closing-comment>
 #
-# Keeps one open "Mutation testing" tracking issue in sync with the
-# weekly report: opens it (or reopens the most recent one) when mutants
-# were missed, updates its body to the latest report, and closes it with
-# a comment once every mutant is caught. Found by the marker the report
-# starts with (MARKER in mutants-report.py). Needs GH_TOKEN (issues:
-# write) and REPO (owner/name) in the environment. Used by
-# .github/workflows/mutants.yml — see docs/mutation-testing.md.
+# Keeps one tracking issue in sync with a scheduled workflow's report:
+# opens it (or reopens the most recent one) while the report has <count>
+# things to fix, updates its body to the latest report, and closes it with
+# <closing-comment> once there are none. Found by the marker that is the
+# report's first line (MARKER in the script that writes it). Needs GH_TOKEN
+# (issues: write) and REPO (owner/name) in the environment. Used by
+# .github/workflows/mutants.yml and advisories.yml.
 set -euo pipefail
 
 report=$1
-missed=$2
-marker="<!-- flint-mutants-report -->"
-title="Mutation testing: missed mutants"
+count=$2
+title=$3
+closing=$4
+marker=$(head -n 1 "$report")
+
+if ! [[ "$marker" =~ ^\<!--\ flint-[a-z-]+-report\ --\>$ ]]; then
+    echo "The report doesn't start with a flint report marker." >&2
+    exit 1
+fi
 
 # Most recently created first. Collected in full rather than piped into
 # `head`, which could close the pipe early and fail under pipefail.
@@ -26,7 +32,7 @@ latest=${numbers%%$'\n'*}
 number=${latest%% *}
 state=${latest#* }
 
-if [ "$missed" -gt 0 ]; then
+if [ "$count" -gt 0 ]; then
     if [ -z "$latest" ]; then
         gh api -X POST "repos/$REPO/issues" -f title="$title" -F body=@"$report" > /dev/null
     else
@@ -35,5 +41,5 @@ if [ "$missed" -gt 0 ]; then
 elif [ -n "$latest" ] && [ "$state" = open ]; then
     gh api -X PATCH "repos/$REPO/issues/$number" -F body=@"$report" -f state=closed > /dev/null
     gh api -X POST "repos/$REPO/issues/$number/comments" \
-        -f body="Every mutant is caught as of the latest weekly run, so closing this." > /dev/null
+        -f body="$closing" > /dev/null
 fi
